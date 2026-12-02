@@ -1,0 +1,29 @@
+def pso(n_particle=40, n_iter=200, c1=1.5, c2=1.5, seed=1):
+    rng = np.random.default_rng(seed)
+    ub = np.floor(B / cost)                    # batas lot tiap asset
+    X = rng.random((n_particle, n)) * ub * 0.15
+    V = np.zeros_like(X)
+
+    def fitness(z):                            # return - penalti pelanggaran
+        z = np.round(z)
+        pen = max(0, z @ cost - B) / B * 10 + max(0, risk(z) - SIGMA_MAX) * 200
+        return (z * cost / B) @ mu - pen
+
+    pbest = X.copy()
+    pfit = np.array([fitness(x) for x in X])
+    gbest, gfit = pbest[pfit.argmax()].copy(), pfit.max()
+
+    for t in range(n_iter):
+        w = 0.9 - 0.5 * t / n_iter             # inertia menurun
+        V = (w * V + c1 * rng.random(X.shape) * (pbest - X)
+                   + c2 * rng.random(X.shape) * (gbest - X))
+        X = np.clip(X + V, 0, ub)
+        for k in range(n_particle):
+            f = fitness(X[k])
+            if f > pfit[k]: pfit[k], pbest[k] = f, X[k]
+            if f > gfit:    gfit, gbest = f, X[k].copy()
+
+    z = np.round(gbest)
+    while not feasible(z):                     # perbaiki bila masih melanggar
+        z[np.argmax(z * mu * cost)] -= 1
+    return z
